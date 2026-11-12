@@ -41,7 +41,7 @@ TITLE_MAX, DESCRIPTION_MAX = 60, 160
 # Marker for details still to be filled in (e.g. the contact email). A live page can't contain it.
 PLACEHOLDER = "PLACEHOLDER"
 # Page slugs generate.py produces itself; a tool can't use them.
-RESERVED_SLUGS = {"index", "home", "404", "sitemap"}
+RESERVED_SLUGS = {"index", "home", "calculator", "404", "sitemap"}
 
 
 class Problems:

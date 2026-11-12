@@ -38,6 +38,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 ROOT = HERE.parents[1]
 PAGES_DIR = ROOT / "public"
+ROOT_TOOL = "market-cap-growth-calculator"   # served as the home page (index.html); keep in step with src/generate.py
 PLAN = json.loads((HERE / "silo_plan.json").read_text(encoding="utf-8"))
 LIVE_STATUSES = {"built", "verified", "done"}
 TOOLS_DIR = ROOT / "src" / "content" / "tools"
@@ -106,7 +107,7 @@ def shuffle(items, seed_key, today):
 def link(src_slug, slot, target, today):
     anchor = pick(anchor_variants(target), f"{src_slug}_{slot}_anchor", today)
     sentence = pick(SENTENCES, f"{src_slug}_{slot}_sentence", today)
-    return {"slot": slot, "anchor": anchor, "url": f"/{target['slug']}.html", "sentence": sentence}
+    return {"slot": slot, "anchor": anchor, "url": "/" if target["slug"] == ROOT_TOOL else f"/{target['slug']}.html", "sentence": sentence}
 
 
 def empty(slot):
@@ -245,9 +246,9 @@ def run(today, dry_run=False):
     links = generate_links(today)
     errors, changed = [], 0
     for slug, defs in links.items():
-        path = PAGES_DIR / f"{slug}.html"
+        path = PAGES_DIR / ("index.html" if slug == ROOT_TOOL else f"{slug}.html")
         if not path.exists():
-            errors.append(f"MISSING FILE: {slug}.html")
+            errors.append(f"MISSING FILE: {path.name}")
             continue
         original = path.read_text(encoding="utf-8")
         html, errs = patch(original, slug, defs)

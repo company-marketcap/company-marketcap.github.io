@@ -32,6 +32,9 @@ Key rules:
 - Never edit `public/` by hand — it is regenerated from scratch on every build. It is committed (like
   webcam-test) so the monthly silo rotation can patch it, but the deploy always rebuilds it fresh from `src/`.
   Build order matters: `generate.py` first, then `generate_silo_rotation.py` (the build wipes the silo links).
+- Home exception: `market-cap-growth-calculator` IS the home page (`ROOT_TOOL` in `generate.py`, written to
+  `index.html`, served at `/`; `/market-cap-growth-calculator.html` deliberately 404s). The old home (scientific
+  calculator + topic directory, `home.json`) lives at `/calculator.html`.
 - URLs are flat and every internal link ends in `.html`: `/`, `/financial-calculators.html` (the one
   category page, a section per subcategory at `#<subcategory-slug>`), `/<tool-slug>.html`.
 - A tool only gets a page when its `status` is `built`/`verified`/`done` (all 320 are `built` now). A page

@@ -221,8 +221,7 @@ class Schema:
         return graph + nodes
 
     # --- page types ---
-    def home(self, home, items):
-        url = self.base + "/"
+    def home(self, home, url, items):
         page = self.webpage(url, home["meta_title"], home["meta_description"],
                             extra={"mainEntity": {"@id": url + "#topics"}, "about": {"@id": self.website_id}})
         calc = {"@type": "WebApplication", "@id": url + "#scientific-calculator", "name": "Scientific calculator",
@@ -230,7 +229,7 @@ class Schema:
                 "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and a modern web browser",
                 "isAccessibleForFree": True, "inLanguage": "en-US", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
                 "isPartOf": {"@id": url + "#webpage"}, "author": {"@id": self.person_id}, "publisher": {"@id": self.person_id}}
-        return [self.website(), self.person(), page, self.breadcrumb(url, [("Home", "/")]), calc,
+        return [self.website(), self.person(), page, self.breadcrumb(url, [("Home", "/"), ("Scientific calculator", url[len(self.base):])]), calc,
                 self.item_list(url, "topics", "Calculator topics", items), *self.faq(url, home["faq"])]
 
     def category(self, cat, url, trail, items, published, modified):

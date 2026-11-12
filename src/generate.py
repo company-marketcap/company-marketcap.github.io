@@ -8,7 +8,8 @@ Runs build_data.build() first, so one command validates and renders:
     cd public && python3 -m http.server 8811   # preview at http://localhost:8811/
 
 Pages and URLs (flat, every internal link ends in .html):
-    /                               home (index.html): scientific calculator + topic directory
+    /                               home (index.html): the market cap growth calculator (ROOT_TOOL)
+    /calculator.html                scientific calculator + topic directory
     /financial-calculators.html     the one category page: a section per subcategory
     /<tool-slug>.html               one page per live tool
     /about.html etc.                info pages, /sitemap.html, /404.html
@@ -64,7 +65,9 @@ LIST_BULLET = '<span class="mt-[0.6em] size-1.5 shrink-0 rounded-full bg-current
 SIDEBAR_DESKTOP = ("lg:sticky lg:top-16 lg:bottom-auto lg:z-auto lg:h-[calc(100dvh-4rem)] lg:w-60 lg:max-w-none "
                    "lg:shrink-0 lg:translate-x-0 lg:border-r-0 lg:bg-transparent")
 SIDEBAR_DESKTOP_HOME = "lg:hidden"
-HOME_ID = "home"
+HOME_ID = "home"            # DOM id prefix of the scientific-calculator page
+ROOT_TOOL = "market-cap-growth-calculator"   # this tool is the home page: written to index.html, served at /
+CALC_SLUG = "calculator"    # the scientific-calculator + topic-directory page, served at /calculator.html
 SEARCH_INDEX = "assets/data/calculator-search-index.json"
 OUTBOUND_LINKS = {k: v for k, v in json.loads((SRC / "config" / "outbound_links.json").read_text(encoding="utf-8")).items()
                   if not k.startswith("_")}  # sister-site links appended to a tool's article
@@ -103,7 +106,7 @@ SEPARATOR_SVG = ('<svg class="breadcrumb-separator" viewBox="0 0 16 16" fill="no
 # --- URLs --------------------------------------------------------------------------------
 def href(slug, anchor=""):
     """Site-relative link. Every page is a flat .html file; the home page is /."""
-    path = "/" if slug in ("", HOME_ID) else f"/{slug}.html"
+    path = "/" if slug in ("", ROOT_TOOL) else f"/{slug}.html"
     return path + (f"#{anchor}" if anchor else "")
 
 
@@ -432,7 +435,7 @@ class Site:
 def render_home(S):
     site, home, cat = S.site, S.pages["home"], S.category
     page_id = HOME_ID
-    values = S.base(page_id, "home", "", home["meta_title"], home["meta_description"], home["h1"], home["subtitle"],
+    values = S.base(page_id, "home", CALC_SLUG, home["meta_title"], home["meta_description"], home["h1"], home["subtitle"],
                     head_extra='<script src="/assets/js/home-scientific-calculator-widget.js" defer></script>')
     side = [f'              <li><a id="{page_id}-side-category-list-link-{g["id"]}" class="side-category-link" '
             f'href="{href(cat["slug"], g["id"])}" data-main-category-slug="{g["id"]}"><span class="sidebar-link-swatch '
@@ -461,8 +464,8 @@ def render_home(S):
             f'            </div>\n          </section>')
     values.update({
         "JSON_LD": json_ld_graph(S.schema.home(
-            home, [(g["name"] + " calculators", url(site, cat["slug"]) + "#" + g["id"]) for g in site["nav"]]),
-            url(site, ""), home.get("content_html", "")),
+            home, url(site, CALC_SLUG), [(g["name"] + " calculators", url(site, cat["slug"]) + "#" + g["id"]) for g in site["nav"]]),
+            url(site, CALC_SLUG), home.get("content_html", "")),
         "AD_IN_FEED": render_ad(page_id, "in_feed"),
         "SIDE_CATEGORIES": "\n".join(side),
         "DIRECTORY": "          " + "\n          ".join(cards),
@@ -552,6 +555,8 @@ def render_tool(S, tool):
     sub = S.subcats[tool["subcategory"]]
     page_id = tool["slug"]
     trail = [("Home", "/"), (cat["name"], href(cat["slug"])), (tool["name"], href(tool["slug"]))]
+    if tool["slug"] == ROOT_TOOL:
+        trail = [("Home", "/")]
     values = S.base(page_id, "calculator", tool["slug"], tool["meta_title"], tool["meta_description"],
                     tool["h1"], tool["subtitle"], preview=tool["preview"])
     values["SIDEBAR_CATEGORIES"] = S.sidebar(page_id, current_sub=sub["slug"])
@@ -650,7 +655,7 @@ def render_404(S):
 def sitemap_page_html(S):
     cat, parts = S.category, []
     parts.append(f'<p><a href="{href(cat["slug"])}">{esc(cat["name"])}</a></p>')
-    site_pages = [("About", "about"), ("Contact", "contact"), ("Privacy policy", "privacy-policy"), ("Terms of use", "terms")]
+    site_pages = [("Scientific calculator", CALC_SLUG), ("About", "about"), ("Contact", "contact"), ("Privacy policy", "privacy-policy"), ("Terms of use", "terms")]
     parts.insert(0, "<h2>Sitemap and site pages</h2>\n<p>Use the XML sitemap to see every page search engines can crawl, "
                     "or open one of the site pages below.</p>\n<ul><li><a href=\"/sitemap.xml\">XML sitemap</a></li>"
                     + "".join(f'<li><a href="{href(slug)}">{label}</a></li>' for label, slug in site_pages) + "</ul>")
@@ -668,6 +673,7 @@ def sitemap_page_html(S):
 def search_index(S):
     cat = S.category
     entries = [{"name": cat["name"], "category": "Category", "url": href(cat["slug"]), "type": "main-category"}]
+    entries += [{"name": "Scientific calculator", "category": "Calculator", "url": href(CALC_SLUG), "type": "calculator"}]
     entries += [{"name": s["name"], "category": cat["name"], "url": href(cat["slug"], s["slug"]), "type": "sub-category"}
                 for s in S.subcats.values()]
     entries += [{"name": t["name"], "category": S.subcats[t["subcategory"]]["name"], "url": href(t["slug"]), "type": "calculator"}
@@ -730,17 +736,17 @@ def main():
 
     def write(name, content):
         content = unlink_unpublished(content, dead)
-        images["" if name == "index" else name] = page_images(content)
+        images[ROOT_TOOL if name == "index" else name] = page_images(content)
         (OUT / f"{name}.html").write_text(content, encoding="utf-8")
 
-    indexable = [""]
-    write("index", render_home(S))
+    indexable = [ROOT_TOOL, CALC_SLUG]
+    write(CALC_SLUG, render_home(S))
     write(S.category["slug"], render_category(S))
     indexable.append(S.category["slug"])
     for tool in tools:
         if tool["live"]:
-            write(tool["slug"], render_tool(S, tool))
-            if not tool["preview"]:
+            write("index" if tool["slug"] == ROOT_TOOL else tool["slug"], render_tool(S, tool))
+            if not tool["preview"] and tool["slug"] != ROOT_TOOL:
                 indexable.append(tool["slug"])
     for page in pages["info_pages"]:
         if page["live"]:
