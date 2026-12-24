@@ -69,8 +69,9 @@ HOME_ID = "home"            # DOM id prefix of the scientific-calculator page
 ROOT_TOOL = "market-cap-growth-calculator"   # this tool is the home page: written to index.html, served at /
 CALC_SLUG = "calculator"    # the scientific-calculator + topic-directory page, served at /calculator.html
 SEARCH_INDEX = "assets/data/calculator-search-index.json"
-OUTBOUND_LINKS = {k: v for k, v in json.loads((SRC / "config" / "outbound_links.json").read_text(encoding="utf-8")).items()
-                  if not k.startswith("_")}  # sister-site links appended to a tool's article
+_OUTBOUND = json.loads((SRC / "config" / "outbound_links.json").read_text(encoding="utf-8"))
+OUTBOUND_LINKS = {k: v for k, v in _OUTBOUND.items() if not k.startswith("_")}  # sister-site links
+INTRO_OUTBOUND = set(_OUTBOUND.get("_intro", []))  # slugs whose link sits in the intro, not the article
 
 esc = html.escape
 
@@ -565,7 +566,9 @@ def render_tool(S, tool):
                                          'is planned and not built yet.</p></section>')
     content = wrap_tables(tool["content_html"].strip())
     outbound = OUTBOUND_LINKS.get(tool["slug"])
-    if outbound and "</p>" in content:  # end of the article's last paragraph
+    if outbound and tool["slug"] in INTRO_OUTBOUND:  # end of the intro under the H1
+        values["SUBTITLE"] += f" {outbound}"
+    elif outbound and "</p>" in content:  # end of the article's last paragraph
         cut = content.rindex("</p>")
         content = f"{content[:cut]} {outbound}{content[cut:]}"
     tool_dates = S.schema.dates(f"src/content/tools/{tool['slug']}.json", tool)
